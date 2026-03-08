@@ -1,0 +1,13 @@
+[book]
+title = "Bitcoin-PoCX Documentation"
+authors = ["PoC Consortium"]
+language = "en"
+
+[build]
+build-dir = "book"
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
+git-repository-url = "https://github.com/PoC-Consortium/bitcoin-pocx-docs"
+edit-url-template = "https://github.com/PoC-Consortium/bitcoin-pocx-docs/edit/main/src/{path}"
