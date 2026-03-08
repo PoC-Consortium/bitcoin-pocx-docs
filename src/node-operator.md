@@ -145,9 +145,11 @@ bitcoind -daemon
 ### Check Status
 
 ```bash
-# Wait a few seconds for startup, then check blockchain info
+# Wait ~30 seconds for initial startup, then check blockchain info
 bitcoin-cli -testnet getblockchaininfo
 ```
+
+> **Note:** During the first few seconds after startup, you may see a JSON parsing error. This is normal - wait for the initial block download to begin.
 
 ### Monitor Sync Progress
 
