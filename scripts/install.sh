@@ -357,19 +357,19 @@ EOF
     msg "Created: $miner_conf"
 }
 
-# Create dedicated bitcoin-pocx user
+# Create dedicated bitcoin user
 create_bitcoin_user() {
-    if id "bitcoin-pocx" &>/dev/null; then
-        warn "User 'bitcoin-pocx' already exists"
+    if id "bitcoin" &>/dev/null; then
+        warn "User 'bitcoin' already exists"
         return
     fi
 
-    msg "Creating 'bitcoin-pocx' system user..."
-    sudo useradd -r -m -d /var/lib/bitcoin-pocx -s /sbin/nologin bitcoin-pocx
+    msg "Creating 'bitcoin' system user..."
+    sudo useradd -r -m -d /var/lib/bitcoin-pocx -s /sbin/nologin bitcoin
     sudo mkdir -p /var/lib/bitcoin-pocx/.bitcoin-pocx
-    sudo chown -R bitcoin-pocx:bitcoin-pocx /var/lib/bitcoin-pocx
+    sudo chown -R bitcoin:bitcoin /var/lib/bitcoin-pocx
 
-    msg "Created user 'bitcoin-pocx' with home /var/lib/bitcoin-pocx"
+    msg "Created user 'bitcoin' with home /var/lib/bitcoin-pocx"
 }
 
 # Install systemd services
@@ -383,7 +383,7 @@ install_systemd_services() {
 
     # Copy config
     sudo cp "$DATA_DIR/bitcoin.conf" "$data_dir/"
-    sudo chown bitcoin-pocx:bitcoin-pocx "$data_dir/bitcoin.conf"
+    sudo chown bitcoin:bitcoin "$data_dir/bitcoin.conf"
 
     # bitcoind service
     sudo tee /etc/systemd/system/bitcoind.service > /dev/null << EOF
@@ -394,8 +394,8 @@ Wants=network-online.target
 
 [Service]
 Type=forking
-User=bitcoin-pocx
-Group=bitcoin-pocx
+User=bitcoin
+Group=bitcoin
 ExecStart=/usr/local/bin/bitcoind -daemon -datadir=$data_dir
 ExecStop=/usr/local/bin/bitcoin-cli -datadir=$data_dir stop
 Restart=on-failure
@@ -416,7 +416,7 @@ EOF
 
         # Copy miner config
         sudo cp "$INSTALL_DIR/miner.toml" "$data_dir/"
-        sudo chown bitcoin-pocx:bitcoin-pocx "$data_dir/miner.toml"
+        sudo chown bitcoin:bitcoin "$data_dir/miner.toml"
 
         local miner_after="network-online.target"
         local miner_wants="network-online.target"
@@ -434,8 +434,8 @@ ${miner_wants:+Wants=$miner_wants}
 
 [Service]
 Type=simple
-User=bitcoin-pocx
-Group=bitcoin-pocx
+User=bitcoin
+Group=bitcoin
 ExecStart=/usr/local/bin/pocx-miner --config $data_dir/miner.toml
 Restart=on-failure
 RestartSec=10

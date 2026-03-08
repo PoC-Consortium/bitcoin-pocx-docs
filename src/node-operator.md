@@ -164,16 +164,16 @@ When `blocks` equals `headers` and `initialblockdownload` is `false`, sync is co
 ### Create Service User
 
 ```bash
-sudo useradd -r -m -d /var/lib/bitcoin-pocx -s /sbin/nologin bitcoin-pocx
+sudo useradd -r -m -d /var/lib/bitcoin-pocx -s /sbin/nologin bitcoin
 sudo mkdir -p /var/lib/bitcoin-pocx/.bitcoin-pocx
-sudo chown -R bitcoin-pocx:bitcoin-pocx /var/lib/bitcoin-pocx
+sudo chown -R bitcoin:bitcoin /var/lib/bitcoin-pocx
 ```
 
 ### Copy Configuration
 
 ```bash
 sudo cp ~/.bitcoin-pocx/bitcoin.conf /var/lib/bitcoin-pocx/.bitcoin-pocx/
-sudo chown bitcoin-pocx:bitcoin-pocx /var/lib/bitcoin-pocx/.bitcoin-pocx/bitcoin.conf
+sudo chown bitcoin:bitcoin /var/lib/bitcoin-pocx/.bitcoin-pocx/bitcoin.conf
 ```
 
 ### Install Binaries System-Wide
@@ -194,8 +194,8 @@ Wants=network-online.target
 
 [Service]
 Type=forking
-User=bitcoin-pocx
-Group=bitcoin-pocx
+User=bitcoin
+Group=bitcoin
 ExecStart=/usr/local/bin/bitcoind -daemon -datadir=/var/lib/bitcoin-pocx/.bitcoin-pocx
 ExecStop=/usr/local/bin/bitcoin-cli -datadir=/var/lib/bitcoin-pocx/.bitcoin-pocx stop
 Restart=on-failure
@@ -233,7 +233,7 @@ sudo journalctl -u bitcoind -f
 bitcoin-cli -testnet getpeerinfo | grep -E '"addr"|"subver"'
 
 # Systemd (as bitcoin user)
-sudo -u bitcoin-pocx bitcoin-cli -datadir=/var/lib/bitcoin-pocx/.bitcoin-pocx getpeerinfo | grep -E '"addr"|"subver"'
+sudo -u bitcoin bitcoin-cli -datadir=/var/lib/bitcoin-pocx/.bitcoin-pocx getpeerinfo | grep -E '"addr"|"subver"'
 ```
 
 ### Check Block Height
@@ -243,7 +243,7 @@ sudo -u bitcoin-pocx bitcoin-cli -datadir=/var/lib/bitcoin-pocx/.bitcoin-pocx ge
 bitcoin-cli -testnet getblockcount
 
 # Systemd
-sudo -u bitcoin-pocx bitcoin-cli -datadir=/var/lib/bitcoin-pocx/.bitcoin-pocx getblockcount
+sudo -u bitcoin bitcoin-cli -datadir=/var/lib/bitcoin-pocx/.bitcoin-pocx getblockcount
 ```
 
 ### View Logs
@@ -273,9 +273,9 @@ For manual runs (as your user):
 For systemd service:
 
 ```bash
-# Prefix with: sudo -u bitcoin-pocx bitcoin-cli -datadir=/var/lib/bitcoin-pocx/.bitcoin-pocx
+# Prefix with: sudo -u bitcoin bitcoin-cli -datadir=/var/lib/bitcoin-pocx/.bitcoin-pocx
 # Example:
-sudo -u bitcoin-pocx bitcoin-cli -datadir=/var/lib/bitcoin-pocx/.bitcoin-pocx getblockcount
+sudo -u bitcoin bitcoin-cli -datadir=/var/lib/bitcoin-pocx/.bitcoin-pocx getblockcount
 ```
 
 ## You're Done!
