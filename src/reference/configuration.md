@@ -8,7 +8,7 @@ Complete reference for Bitcoin-PoCX configuration options.
 
 | Setup | Path |
 |-------|------|
-| Manual | `~/.bitcoin/bitcoin.conf` |
+| Manual | `~/.bitcoin-pocx/bitcoin.conf` |
 | Systemd | `/var/lib/bitcoin/.bitcoin/bitcoin.conf` |
 
 ### Authentication
@@ -16,8 +16,8 @@ Complete reference for Bitcoin-PoCX configuration options.
 #### Cookie Auth (Recommended for Node Operators)
 
 No configuration needed. Bitcoin Core creates a `.cookie` file automatically:
-- Mainnet: `~/.bitcoin/.cookie`
-- Testnet: `~/.bitcoin/testnet3/.cookie`
+- Mainnet: `~/.bitcoin-pocx/.cookie`
+- Testnet: `~/.bitcoin-pocx/testnet/.cookie`
 
 #### RPC Password (Required for Mining)
 
@@ -208,10 +208,10 @@ path = "/home/user/plots"
 
 | File | Purpose |
 |------|---------|
-| `~/.bitcoin/bitcoin.conf` | Node configuration |
-| `~/.bitcoin/.cookie` | Cookie auth (mainnet) |
-| `~/.bitcoin/testnet3/.cookie` | Cookie auth (testnet) |
-| `~/.bitcoin/testnet3/` | Testnet blockchain data |
-| `~/.bitcoin/wallets/` | Wallet files |
-| `~/.bitcoin/debug.log` | Node logs (mainnet) |
-| `~/.bitcoin/testnet3/debug.log` | Node logs (testnet) |
+| `~/.bitcoin-pocx/bitcoin.conf` | Node configuration |
+| `~/.bitcoin-pocx/.cookie` | Cookie auth (mainnet) |
+| `~/.bitcoin-pocx/testnet/.cookie` | Cookie auth (testnet) |
+| `~/.bitcoin-pocx/testnet/` | Testnet blockchain data |
+| `~/.bitcoin-pocx/wallets/` | Wallet files |
+| `~/.bitcoin-pocx/debug.log` | Node logs (mainnet) |
+| `~/.bitcoin-pocx/testnet/debug.log` | Node logs (testnet) |

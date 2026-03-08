@@ -10,8 +10,8 @@ Common issues and solutions.
 
 **Check logs:**
 ```bash
-tail -50 ~/.bitcoin/debug.log        # mainnet
-tail -50 ~/.bitcoin/testnet3/debug.log  # testnet
+tail -50 ~/.bitcoin-pocx/debug.log        # mainnet
+tail -50 ~/.bitcoin-pocx/testnet/debug.log  # testnet
 ```
 
 **Common causes:**
@@ -29,7 +29,7 @@ tail -50 ~/.bitcoin/testnet3/debug.log  # testnet
 
 3. **Insufficient disk space**
    ```bash
-   df -h ~/.bitcoin
+   df -h ~/.bitcoin-pocx
    ```
 
 ### Node not syncing
@@ -80,7 +80,7 @@ bitcoin-cli -testnet getpeerinfo
 4. **Cookie auth working?**
    ```bash
    # Check cookie file exists
-   ls -la ~/.bitcoin/testnet3/.cookie
+   ls -la ~/.bitcoin-pocx/testnet/.cookie
    ```
 
 ## Miner Issues

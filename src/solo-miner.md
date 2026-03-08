@@ -79,7 +79,7 @@ echo "Save this password: $RPCPASS"
 
 ### Create Configuration
 
-Create `~/.bitcoin/bitcoin.conf`:
+Create `~/.bitcoin-pocx/bitcoin.conf`:
 
 #### Testnet (Current)
 

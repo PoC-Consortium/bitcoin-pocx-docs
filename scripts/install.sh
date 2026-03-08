@@ -18,7 +18,7 @@ NETWORK="testnet"
 CREATE_USER="n"
 INSTALL_SYSTEMD="n"
 INSTALL_DIR="$HOME/bitcoin-pocx"
-DATA_DIR="$HOME/.bitcoin"
+DATA_DIR="$HOME/.bitcoin-pocx"
 POOL_URL=""
 YES_MODE="n"
 
@@ -357,19 +357,19 @@ EOF
     msg "Created: $miner_conf"
 }
 
-# Create dedicated bitcoin user
+# Create dedicated bitcoin-pocx user
 create_bitcoin_user() {
-    if id "bitcoin" &>/dev/null; then
-        warn "User 'bitcoin' already exists"
+    if id "bitcoin-pocx" &>/dev/null; then
+        warn "User 'bitcoin-pocx' already exists"
         return
     fi
 
-    msg "Creating 'bitcoin' system user..."
-    sudo useradd -r -m -d /var/lib/bitcoin -s /sbin/nologin bitcoin
-    sudo mkdir -p /var/lib/bitcoin/.bitcoin
-    sudo chown -R bitcoin:bitcoin /var/lib/bitcoin
+    msg "Creating 'bitcoin-pocx' system user..."
+    sudo useradd -r -m -d /var/lib/bitcoin-pocx -s /sbin/nologin bitcoin-pocx
+    sudo mkdir -p /var/lib/bitcoin-pocx/.bitcoin-pocx
+    sudo chown -R bitcoin-pocx:bitcoin-pocx /var/lib/bitcoin-pocx
 
-    msg "Created user 'bitcoin' with home /var/lib/bitcoin"
+    msg "Created user 'bitcoin-pocx' with home /var/lib/bitcoin-pocx"
 }
 
 # Install systemd services
@@ -379,11 +379,11 @@ install_systemd_services() {
     # Install binaries system-wide
     sudo install -m 0755 "$BITCOIN_BIN"/* /usr/local/bin/
 
-    local data_dir="/var/lib/bitcoin/.bitcoin"
+    local data_dir="/var/lib/bitcoin-pocx/.bitcoin-pocx"
 
     # Copy config
     sudo cp "$DATA_DIR/bitcoin.conf" "$data_dir/"
-    sudo chown bitcoin:bitcoin "$data_dir/bitcoin.conf"
+    sudo chown bitcoin-pocx:bitcoin-pocx "$data_dir/bitcoin.conf"
 
     # bitcoind service
     sudo tee /etc/systemd/system/bitcoind.service > /dev/null << EOF
@@ -394,8 +394,8 @@ Wants=network-online.target
 
 [Service]
 Type=forking
-User=bitcoin
-Group=bitcoin
+User=bitcoin-pocx
+Group=bitcoin-pocx
 ExecStart=/usr/local/bin/bitcoind -daemon -datadir=$data_dir
 ExecStop=/usr/local/bin/bitcoin-cli -datadir=$data_dir stop
 Restart=on-failure
@@ -416,7 +416,7 @@ EOF
 
         # Copy miner config
         sudo cp "$INSTALL_DIR/miner.toml" "$data_dir/"
-        sudo chown bitcoin:bitcoin "$data_dir/miner.toml"
+        sudo chown bitcoin-pocx:bitcoin-pocx "$data_dir/miner.toml"
 
         local miner_after="network-online.target"
         local miner_wants="network-online.target"
@@ -434,8 +434,8 @@ ${miner_wants:+Wants=$miner_wants}
 
 [Service]
 Type=simple
-User=bitcoin
-Group=bitcoin
+User=bitcoin-pocx
+Group=bitcoin-pocx
 ExecStart=/usr/local/bin/pocx-miner --config $data_dir/miner.toml
 Restart=on-failure
 RestartSec=10
@@ -624,7 +624,7 @@ main() {
 
     if [ "$CREATE_USER" = "y" ]; then
         create_bitcoin_user
-        DATA_DIR="/var/lib/bitcoin/.bitcoin"
+        DATA_DIR="/var/lib/bitcoin-pocx/.bitcoin-pocx"
     fi
 
     create_bitcoin_conf

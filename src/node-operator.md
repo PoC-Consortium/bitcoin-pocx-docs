@@ -77,20 +77,23 @@ echo "export PATH=\"$PWD/$BINDIR:\$PATH\"" >> ~/.bashrc
 ### Verify Installation
 
 ```bash
-bitcoind --version
+# Note: -testnet required until mainnet launch
+bitcoind -testnet -?
 ```
+
+You should see version info: `Bitcoin PoCX daemon version v30.x.x`
 
 ## Configuration
 
 ### Create Data Directory
 
 ```bash
-mkdir -p ~/.bitcoin
+mkdir -p ~/.bitcoin-pocx-pocx
 ```
 
 ### Create Configuration File
 
-Create `~/.bitcoin/bitcoin.conf`:
+Create `~/.bitcoin-pocx-pocx/bitcoin.conf`:
 
 #### Testnet (Current)
 
@@ -142,11 +145,8 @@ bitcoind -daemon
 ### Check Status
 
 ```bash
-# Testnet
+# Wait a few seconds for startup, then check blockchain info
 bitcoin-cli -testnet getblockchaininfo
-
-# Mainnet
-bitcoin-cli getblockchaininfo
 ```
 
 ### Monitor Sync Progress
@@ -162,16 +162,16 @@ When `blocks` equals `headers` and `initialblockdownload` is `false`, sync is co
 ### Create Service User
 
 ```bash
-sudo useradd -r -m -d /var/lib/bitcoin -s /sbin/nologin bitcoin
-sudo mkdir -p /var/lib/bitcoin/.bitcoin
-sudo chown -R bitcoin:bitcoin /var/lib/bitcoin
+sudo useradd -r -m -d /var/lib/bitcoin-pocx -s /sbin/nologin bitcoin-pocx
+sudo mkdir -p /var/lib/bitcoin-pocx/.bitcoin-pocx
+sudo chown -R bitcoin-pocx:bitcoin-pocx /var/lib/bitcoin-pocx
 ```
 
 ### Copy Configuration
 
 ```bash
-sudo cp ~/.bitcoin/bitcoin.conf /var/lib/bitcoin/.bitcoin/
-sudo chown bitcoin:bitcoin /var/lib/bitcoin/.bitcoin/bitcoin.conf
+sudo cp ~/.bitcoin-pocx/bitcoin.conf /var/lib/bitcoin-pocx/.bitcoin-pocx/
+sudo chown bitcoin-pocx:bitcoin-pocx /var/lib/bitcoin-pocx/.bitcoin-pocx/bitcoin.conf
 ```
 
 ### Install Binaries System-Wide
@@ -192,10 +192,10 @@ Wants=network-online.target
 
 [Service]
 Type=forking
-User=bitcoin
-Group=bitcoin
-ExecStart=/usr/local/bin/bitcoind -daemon -datadir=/var/lib/bitcoin/.bitcoin
-ExecStop=/usr/local/bin/bitcoin-cli -datadir=/var/lib/bitcoin/.bitcoin stop
+User=bitcoin-pocx
+Group=bitcoin-pocx
+ExecStart=/usr/local/bin/bitcoind -daemon -datadir=/var/lib/bitcoin-pocx/.bitcoin-pocx
+ExecStop=/usr/local/bin/bitcoin-cli -datadir=/var/lib/bitcoin-pocx/.bitcoin-pocx stop
 Restart=on-failure
 RestartSec=30
 TimeoutStartSec=60
@@ -231,7 +231,7 @@ sudo journalctl -u bitcoind -f
 bitcoin-cli -testnet getpeerinfo | grep -E '"addr"|"subver"'
 
 # Systemd (as bitcoin user)
-sudo -u bitcoin bitcoin-cli -datadir=/var/lib/bitcoin/.bitcoin getpeerinfo | grep -E '"addr"|"subver"'
+sudo -u bitcoin-pocx bitcoin-cli -datadir=/var/lib/bitcoin-pocx/.bitcoin-pocx getpeerinfo | grep -E '"addr"|"subver"'
 ```
 
 ### Check Block Height
@@ -241,19 +241,19 @@ sudo -u bitcoin bitcoin-cli -datadir=/var/lib/bitcoin/.bitcoin getpeerinfo | gre
 bitcoin-cli -testnet getblockcount
 
 # Systemd
-sudo -u bitcoin bitcoin-cli -datadir=/var/lib/bitcoin/.bitcoin getblockcount
+sudo -u bitcoin-pocx bitcoin-cli -datadir=/var/lib/bitcoin-pocx/.bitcoin-pocx getblockcount
 ```
 
 ### View Logs
 
 ```bash
 # Manual run
-tail -f ~/.bitcoin/testnet3/debug.log
+tail -f ~/.bitcoin-pocx/testnet/debug.log
 
 # Systemd
 sudo journalctl -u bitcoind -f
 # or
-sudo tail -f /var/lib/bitcoin/.bitcoin/testnet3/debug.log
+sudo tail -f /var/lib/bitcoin-pocx/.bitcoin-pocx/testnet/debug.log
 ```
 
 ## Useful Commands
@@ -271,9 +271,9 @@ For manual runs (as your user):
 For systemd service:
 
 ```bash
-# Prefix with: sudo -u bitcoin bitcoin-cli -datadir=/var/lib/bitcoin/.bitcoin
+# Prefix with: sudo -u bitcoin-pocx bitcoin-cli -datadir=/var/lib/bitcoin-pocx/.bitcoin-pocx
 # Example:
-sudo -u bitcoin bitcoin-cli -datadir=/var/lib/bitcoin/.bitcoin getblockcount
+sudo -u bitcoin-pocx bitcoin-cli -datadir=/var/lib/bitcoin-pocx/.bitcoin-pocx getblockcount
 ```
 
 ## You're Done!
