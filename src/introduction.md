@@ -21,8 +21,7 @@ See [Quick Start](./quick-start.md) for details and options.
 | Role | Description | Time |
 |------|-------------|------|
 | [Node Operator](./node-operator.md) | Run a full node to support network decentralization | ~15-20 min |
-| [Solo Miner](./solo-miner.md) | Mine directly to your own wallet | ~30-40 min |
-| [Pool Miner](./pool-miner.md) | Mine with a pool for more consistent rewards | ~25-30 min |
+| [Miner](./miner.md) | Mine solo or with a pool | ~30-40 min |
 
 ## Network Status
 

@@ -6,8 +6,7 @@
 # Guides
 
 - [Node Operator](./node-operator.md)
-- [Solo Miner](./solo-miner.md)
-- [Pool Miner](./pool-miner.md)
+- [Miner](./miner.md)
 
 # Reference
 
