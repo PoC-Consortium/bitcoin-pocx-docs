@@ -6,25 +6,33 @@ Welcome to the Bitcoin-PoCX documentation. This guide covers Linux command-line 
 
 Bitcoin-PoCX is a Bitcoin fork that replaces Proof of Work with Proof of Capacity (PoCX) consensus. Instead of continuously computing hashes, miners pre-compute hashes once during plotting and store them on disk. Mining then simply reads from these plots, resulting in significantly lower power consumption.
 
-## Choose Your Path
+## Quick Start
 
-This documentation is organized by role. Choose the guide that matches what you want to do:
+Use the guided installer to get up and running quickly:
+
+```bash
+curl -sSL https://raw.githubusercontent.com/PoC-Consortium/bitcoin-pocx-docs/main/scripts/install.sh | bash
+```
+
+See [Quick Start](./quick-start.md) for details and options.
+
+## Choose Your Path
 
 | Role | Description | Time |
 |------|-------------|------|
-| [Node Operator](./node-operator/README.md) | Run a full node to support network decentralization | ~15-20 min |
-| [Solo Miner](./solo-miner/README.md) | Mine directly to your own wallet | ~30-40 min |
-| [Pool Miner](./pool-miner/README.md) | Mine with a pool for more consistent rewards | ~25-30 min |
+| [Node Operator](./node-operator.md) | Run a full node to support network decentralization | ~15-20 min |
+| [Solo Miner](./solo-miner.md) | Mine directly to your own wallet | ~30-40 min |
+| [Pool Miner](./pool-miner.md) | Mine with a pool for more consistent rewards | ~25-30 min |
 
 ## Network Status
 
-> **Note**: Bitcoin-PoCX is currently in **testnet phase**. All examples in this documentation default to testnet configuration. Mainnet instructions are provided for future reference.
+> **Note**: Bitcoin-PoCX is currently in **testnet phase**. All examples default to testnet. Mainnet instructions are provided for future reference.
 
 ## Requirements
 
 All guides assume:
 
-- Linux operating system (Debian/Ubuntu, Fedora, Arch, etc.)
+- Linux operating system (Debian/Ubuntu, Fedora, Arch)
 - Command-line familiarity
 - Basic understanding of blockchain concepts
 
