@@ -86,10 +86,12 @@ dbcache=450
 
 [test]
 rpcport=18332
+# Auto-load mining wallet on startup
+wallet=mining
 EOF
 ```
 
-> **Note:** Miners need RPC password authentication (not cookie auth) for the miner to connect.
+> **Note:** Miners need RPC password authentication (not cookie auth) for the miner to connect. The `wallet=mining` line ensures your wallet loads automatically on node restart.
 
 ## Step 3: Start Node and Create Wallet
 
@@ -104,10 +106,51 @@ sleep 30
 bitcoin-cli -testnet createwallet "mining"
 
 # Generate mining address
-bitcoin-cli -testnet -rpcwallet=mining getnewaddress "mining_rewards"
+bitcoin-cli -testnet getnewaddress "mining_rewards"
 ```
 
 **Save your mining address!** You need it for plotting.
+
+### ⚠️ BACKUP YOUR WALLET - DO THIS NOW ⚠️
+
+<div style="background-color: #ff000020; border: 3px solid #ff0000; border-radius: 8px; padding: 16px; margin: 16px 0;">
+
+**🔴 CRITICAL - READ THIS BEFORE CONTINUING 🔴**
+
+Your wallet contains the **private keys** to your mining rewards.
+
+**If you lose the wallet without a backup, YOUR COINS ARE LOST FOREVER.**
+
+There is **NO recovery possible** without a backup. No one can help you.
+
+**Back it up NOW before proceeding.**
+
+</div>
+
+```bash
+# Create backup file
+bitcoin-cli -testnet backupwallet ~/mining-wallet-backup.dat
+```
+
+<div style="background-color: #ff990020; border: 2px solid #ff9900; border-radius: 8px; padding: 16px; margin: 16px 0;">
+
+**Store this backup safely:**
+- ✅ Copy to an **encrypted USB drive**
+- ✅ Store in a **different physical location** (fire, flood, theft)
+- ✅ Make **multiple backup copies**
+- ❌ **NEVER share** your wallet file or private keys with anyone
+- ❌ **NEVER store** backups in cloud services unencrypted
+
+</div>
+
+**Optional: Export private key for paper backup**
+
+```bash
+# Get private key for your address (KEEP THIS SECRET!)
+bitcoin-cli -testnet dumpprivkey "YOUR_MINING_ADDRESS"
+```
+
+Write down this key and store it offline (e.g., safe deposit box, fireproof safe).
 
 For solo mining, wait for the blockchain to sync before mining:
 
@@ -121,9 +164,9 @@ bitcoin-cli -testnet getblockchaininfo
 ```bash
 cd ~/bitcoin-pocx
 
-# Get latest pocx release
+# Get latest pocx release (musl build for maximum compatibility)
 LATEST=$(curl -s https://api.github.com/repos/PoC-Consortium/pocx/releases/latest \
-  | grep "browser_download_url.*x86_64-unknown-linux-gnu.tar.gz" \
+  | grep "browser_download_url.*x86_64-unknown-linux-musl.tar.gz" \
   | cut -d '"' -f 4)
 
 curl -LO "$LATEST"
@@ -135,17 +178,24 @@ tar -xzf pocx-*.tar.gz
 Plots are pre-computed hashes stored on disk. More capacity = higher rewards.
 
 ```bash
-./pocx-plotter \
-  --address YOUR_MINING_ADDRESS \
-  --output /path/to/plots \
-  --size 100G \
-  --compression X1
+./pocx_plotter \
+  -i YOUR_MINING_ADDRESS \
+  -p /path/to/plots \
+  -w 100 \
+  -x 1
 ```
 
-Replace:
-- `YOUR_MINING_ADDRESS` with your address from Step 3
-- `/path/to/plots` with your plot storage location
-- `100G` with your desired size
+| Option | Description |
+|--------|-------------|
+| `-i` | Your mining address from Step 3 |
+| `-p` | Plot storage location |
+| `-w` | Size in warps (1 warp = 1 GiB) |
+| `-x` | Compression level (1 = none, 2 = 50%, 4 = 75%) |
+
+Example for 100 GiB plot:
+```bash
+./pocx_plotter -i tpocx1q... -p /mnt/plots -w 100 -x 1
+```
 
 Plotting takes hours to days depending on size. You can proceed to Step 6 while plotting if you have existing plots.
 
@@ -159,17 +209,23 @@ Choose your mining approach:
 
 Solo mining submits directly to your local node. You keep 100% of block rewards.
 
-Create `~/bitcoin-pocx/miner.toml`:
+Create `~/bitcoin-pocx/miner.yaml`:
 
-```toml
-[[targets]]
-name = "local"
-url = "http://127.0.0.1:18332"
-username = "bitcoinrpc"
-password = "YOUR_RPC_PASSWORD"
+```yaml
+chains:
+  - name: 'Bitcoin-PoCX Testnet'
+    rpc_transport: http
+    rpc_host: '127.0.0.1'
+    rpc_port: 18332
+    rpc_auth:
+      type: user_pass
+      username: 'bitcoinrpc'
+      password: 'YOUR_RPC_PASSWORD'
+    block_time_seconds: 120
+    submission_mode: wallet
 
-[[plots]]
-path = "/path/to/plots"
+plot_dirs:
+  - '/path/to/plots'
 ```
 
 Replace `YOUR_RPC_PASSWORD` with your password from Step 2.
@@ -177,7 +233,7 @@ Replace `YOUR_RPC_PASSWORD` with your password from Step 2.
 **Start mining:**
 
 ```bash
-./pocx-miner --config miner.toml
+./pocx_miner --config miner.yaml
 ```
 
 ---
@@ -186,47 +242,75 @@ Replace `YOUR_RPC_PASSWORD` with your password from Step 2.
 
 Pool mining requires a forging assignment that authorizes the pool to mine on your behalf.
 
+#### Testnet Pool
+
+| | |
+|---|---|
+| **Pool URL** | https://pool.testnet.bitcoin-pocx.org |
+| **Forging Address** | `tpocx1qp00ljf5sy0kdk4h8x5n4erzdshkzj4cdrhq76k` |
+| **Fee** | 1% |
+| **Minimum Payout** | 1.0 BTCX |
+
 #### Create Forging Assignment
 
-Get your pool's forging address from their documentation, then:
-
 ```bash
-bitcoin-cli -testnet -rpcwallet=mining createforgingassignment \
-  "POOL_FORGING_ADDRESS" \
-  10080
+bitcoin-cli -testnet create_assignment \
+  "YOUR_MINING_ADDRESS" \
+  "tpocx1qp00ljf5sy0kdk4h8x5n4erzdshkzj4cdrhq76k"
 ```
 
-- `POOL_FORGING_ADDRESS` - the pool's address
-- `10080` - duration in blocks (~1 week)
+- First argument: your mining/plot address
+- Second argument: pool's forging address
 
-Verify:
+> **Note:** Assignments become active after **30 blocks** (~1 hour).
+
+Verify your assignment:
 
 ```bash
-bitcoin-cli -testnet -rpcwallet=mining getforgingassignments
+bitcoin-cli -testnet get_assignment "YOUR_MINING_ADDRESS"
 ```
+
+#### Revoking Assignments
+
+To switch pools or return to solo mining, you must revoke your current assignment:
+
+```bash
+bitcoin-cli -testnet revoke_assignment "YOUR_MINING_ADDRESS"
+```
+
+**Important timing:**
+- Revocation takes effect after **720 blocks** (~24 hours)
+- After revocation completes, wait before creating a new assignment
+- New assignments then take another **30 blocks** (~1 hour) to activate
+
+So switching pools takes approximately **25 hours** total.
 
 #### Configure Miner for Pool
 
-Create `~/bitcoin-pocx/miner.toml`:
+Create `~/bitcoin-pocx/miner.yaml`:
 
-```toml
-[[targets]]
-name = "pool"
-url = "http://POOL_URL:POOL_PORT"
+```yaml
+chains:
+  - name: 'Testnet Pool'
+    rpc_transport: https
+    rpc_host: 'pool.testnet.bitcoin-pocx.org'
+    rpc_port: 443
+    block_time_seconds: 120
+    submission_mode: pool
 
-[[plots]]
-path = "/path/to/plots"
+plot_dirs:
+  - '/path/to/plots'
 ```
 
 **Start mining:**
 
 ```bash
-./pocx-miner --config miner.toml
+./pocx_miner --config miner.yaml
 ```
 
 #### Stop Local Node (Optional)
 
-Once your assignment is confirmed, pool miners can stop the local node:
+Once your assignment is confirmed (after 30 blocks), pool miners can stop the local node:
 
 ```bash
 bitcoin-cli -testnet stop
@@ -251,7 +335,7 @@ Working miner shows:
 
 ```bash
 # Check wallet balance (after finding blocks)
-bitcoin-cli -testnet -rpcwallet=mining getbalance
+bitcoin-cli -testnet getbalance
 ```
 
 ### Pool Mining
@@ -269,7 +353,7 @@ Check your address: [https://explorer.testnet.bitcoin-pocx.org/](https://explore
 
 ### Miner Service
 
-Create `/etc/systemd/system/pocx-miner.service`:
+Create `/etc/systemd/system/pocx_miner.service`:
 
 ```ini
 [Unit]
@@ -280,7 +364,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=YOUR_USERNAME
-ExecStart=/home/YOUR_USERNAME/bitcoin-pocx/pocx-miner --config /home/YOUR_USERNAME/bitcoin-pocx/miner.toml
+ExecStart=/home/YOUR_USERNAME/bitcoin-pocx/pocx_miner --config /home/YOUR_USERNAME/bitcoin-pocx/miner.yaml
 Restart=on-failure
 RestartSec=10
 
@@ -292,8 +376,8 @@ For solo mining, also add `After=bitcoind.service` and see [Node Operator Guide]
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable pocx-miner
-sudo systemctl start pocx-miner
+sudo systemctl enable pocx_miner
+sudo systemctl start pocx_miner
 ```
 
 ## Troubleshooting
@@ -306,13 +390,14 @@ sudo systemctl start pocx-miner
 
 ### No plots found
 
-- Check plot path in `miner.toml`
+- Check plot path in `miner.yaml`
 - Verify plots exist: `ls /path/to/plots/*.plot`
 - Ensure plots match your wallet address
 
 ### Pool doesn't see capacity
 
-- Verify assignment is confirmed
+- **Wait for activation** - assignments take 30 blocks (~1 hour at 120s/block) to activate
+- Verify assignment is confirmed: `bitcoin-cli -testnet get_assignment "YOUR_MINING_ADDRESS"`
 - Check assignment hasn't expired
 - Ensure plots are for correct address
 
@@ -325,24 +410,24 @@ sudo systemctl start pocx-miner
 
 ### Renew Pool Assignments
 
-Before expiration, create a new assignment:
+Before expiration, create a new assignment (renewing the same pool doesn't require revoking):
 
 ```bash
 bitcoind -testnet -daemon  # if stopped
 sleep 30
-bitcoin-cli -testnet -rpcwallet=mining createforgingassignment "POOL_ADDRESS" 10080
+bitcoin-cli -testnet create_assignment \
+  "YOUR_MINING_ADDRESS" \
+  "tpocx1qp00ljf5sy0kdk4h8x5n4erzdshkzj4cdrhq76k"
 ```
 
 ### Add More Capacity
 
-Create additional plots and add to `miner.toml`:
+Create additional plots and add to `miner.yaml`:
 
-```toml
-[[plots]]
-path = "/path/to/plots"
-
-[[plots]]
-path = "/path/to/more/plots"
+```yaml
+plot_dirs:
+  - '/path/to/plots'
+  - path: '/path/to/more/plots'
 ```
 
 Restart miner to pick up new plots.

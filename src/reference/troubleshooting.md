@@ -98,7 +98,7 @@ bitcoin-cli -testnet getpeerinfo
 
 2. **RPC password auth enabled?** Mining requires `rpcuser`/`rpcpassword` in `bitcoin.conf` (not cookie auth)
 
-3. **Credentials match?** Compare `bitcoin.conf` and `miner.toml`
+3. **Credentials match?** Compare `bitcoin.conf` and `miner.yaml`
 
 4. **Correct URL?**
    - Testnet: `http://127.0.0.1:18332`
@@ -169,7 +169,7 @@ bitcoin-cli -testnet getpeerinfo
 
 1. **Assignment confirmed?**
    ```bash
-   bitcoin-cli -testnet -rpcwallet=pool-mining getforgingassignments
+   bitcoin-cli -testnet get_assignment "YOUR_MINING_ADDRESS"
    ```
 
 2. **Correct pool address?**

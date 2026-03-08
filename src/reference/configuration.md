@@ -99,70 +99,80 @@ dbcache=450
 
 [test]
 rpcport=18332
+wallet=mining
 ```
 
-## PoCX Miner (miner.toml)
+## PoCX Miner (miner.yaml)
 
 ### Location
 
-Typically `~/bitcoin-pocx/miner.toml` or `/var/lib/bitcoin/miner.toml`
+Typically `~/bitcoin-pocx/miner.yaml` or `/var/lib/bitcoin/miner.yaml`
 
-### Target Configuration
+### Chain Configuration
 
-```toml
-[[targets]]
-name = "local"              # Friendly name
-url = "http://127.0.0.1:18332"  # Node/pool URL
-username = "bitcoinrpc"     # RPC username (optional for pools)
-password = "YOUR_PASSWORD"  # RPC password (optional for pools)
-priority = 1                # Lower = higher priority
+```yaml
+chains:
+  - name: 'local'                    # Friendly name
+    rpc_transport: http              # Transport type
+    rpc_host: '127.0.0.1'            # Node/pool host
+    rpc_port: 18332                  # RPC port
+    rpc_auth:                        # Auth (required for solo)
+      type: user_pass
+      username: 'bitcoinrpc'
+      password: 'YOUR_PASSWORD'
+    block_time_seconds: 120          # Block time
+    submission_mode: wallet          # wallet or pool
 ```
 
 ### Plot Configuration
 
-```toml
-[[plots]]
-path = "/path/to/plots"     # Directory containing plot files
+```yaml
+plot_dirs:
+  - '/path/to/plots'           # Directory containing plot files
 ```
 
 Multiple plot directories:
 
-```toml
-[[plots]]
-path = "/mnt/disk1/plots"
-
-[[plots]]
-path = "/mnt/disk2/plots"
-
-[[plots]]
-path = "/mnt/disk3/plots"
+```yaml
+plot_dirs:
+  - '/mnt/disk1/plots'
+  - path: '/mnt/disk2/plots'
+  - path: '/mnt/disk3/plots'
 ```
 
 ### Full Example (Solo Mining)
 
-```toml
-[[targets]]
-name = "local"
-url = "http://127.0.0.1:18332"
-username = "bitcoinrpc"
-password = "your_rpc_password"
+```yaml
+chains:
+  - name: 'Bitcoin-PoCX Testnet'
+    rpc_transport: http
+    rpc_host: '127.0.0.1'
+    rpc_port: 18332
+    rpc_auth:
+      type: user_pass
+      username: 'bitcoinrpc'
+      password: 'your_rpc_password'
+    block_time_seconds: 120
+    submission_mode: wallet
 
-[[plots]]
-path = "/home/user/plots"
-
-[[plots]]
-path = "/mnt/external/plots"
+plot_dirs:
+  - '/home/user/plots'
+  - path: '/mnt/external/plots'
 ```
 
 ### Full Example (Pool Mining)
 
-```toml
-[[targets]]
-name = "pool"
-url = "http://pool.example.com:8124"
+```yaml
+chains:
+  - name: 'Testnet Pool'
+    rpc_transport: https
+    rpc_host: 'pool.testnet.bitcoin-pocx.org'
+    rpc_port: 443
+    block_time_seconds: 120
+    submission_mode: pool
 
-[[plots]]
-path = "/home/user/plots"
+plot_dirs:
+  - '/home/user/plots'
 ```
 
 ## PoCX Plotter
@@ -171,30 +181,31 @@ path = "/home/user/plots"
 
 | Option | Description |
 |--------|-------------|
-| `--address` | Wallet address (required) |
-| `--output` | Output directory (required) |
-| `--size` | Plot size (e.g., 100G, 1T) |
-| `--compression` | Compression level (X1, X2, X4) |
-| `--threads` | CPU threads to use |
-| `--gpu` | Enable GPU acceleration |
+| `-i, --id` | Your mining address (required) |
+| `-p, --path` | Output directory (required) |
+| `-w, --warps` | Size in warps (1 warp = 1 GiB) |
+| `-x, --compression` | Compression level (1, 2, or 4) |
+| `-c, --cpu` | CPU threads to use |
+| `-g, --gpu` | GPU(s) for plotting |
+| `-n, --num` | Number of files (0 = fill disk) |
 
 ### Compression Levels
 
 | Level | Space Savings | Mining CPU Use |
 |-------|---------------|----------------|
-| X1 | None | Lowest |
-| X2 | ~50% | Medium |
-| X4 | ~75% | Highest |
+| 1 (X1) | None | Lowest |
+| 2 (X2) | ~50% | Medium |
+| 4 (X4) | ~75% | Highest |
 
 ### Example
 
 ```bash
-./pocx-plotter \
-  --address tb1qyouraddress... \
-  --output /mnt/plots \
-  --size 500G \
-  --compression X1 \
-  --threads 4
+./pocx_plotter \
+  -i tpocx1qyouraddress... \
+  -p /mnt/plots \
+  -w 500 \
+  -x 1 \
+  -c 4
 ```
 
 ## Network Ports Reference
