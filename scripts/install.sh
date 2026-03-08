@@ -245,7 +245,7 @@ install_pocx() {
     msg "Fetching latest PoCX Framework release..."
 
     local url
-    url=$(get_latest_release "PoC-Consortium/pocx" "x86_64-unknown-linux-gnu.tar.gz")
+    url=$(get_latest_release "PoC-Consortium/pocx" "x86_64-unknown-linux-musl.tar.gz")
 
     if [ -z "$url" ]; then
         error "Could not find latest release"
@@ -309,48 +309,64 @@ maxconnections=40
 dbcache=450
 EOF
         if [ "$NETWORK" = "testnet" ]; then
-            echo -e "\n[test]\nrpcport=18332" >> "$conf"
+            cat >> "$conf" << EOF
+
+[test]
+rpcport=18332
+wallet=mining
+EOF
         else
-            echo "rpcport=8332" >> "$conf"
+            cat >> "$conf" << EOF
+rpcport=8332
+wallet=mining
+EOF
         fi
     fi
 
     msg "Created: $conf"
 }
 
-# Create miner.toml
+# Create miner.yaml
 create_miner_conf() {
     msg "Creating miner configuration..."
 
     local rpc_port="8332"
     [ "$NETWORK" = "testnet" ] && rpc_port="18332"
 
-    local miner_conf="$INSTALL_DIR/miner.toml"
+    local miner_conf="$INSTALL_DIR/miner.yaml"
 
     if [ "$ROLE" = "solo-miner" ]; then
         cat > "$miner_conf" << EOF
-[[targets]]
-name = "local"
-url = "http://127.0.0.1:$rpc_port"
-username = "bitcoinrpc"
-password = "$RPC_PASSWORD"
+chains:
+  - name: 'Bitcoin-PoCX'
+    rpc_transport: http
+    rpc_host: '127.0.0.1'
+    rpc_port: $rpc_port
+    rpc_auth:
+      type: user_pass
+      username: 'bitcoinrpc'
+      password: '$RPC_PASSWORD'
+    block_time_seconds: 120
+    submission_mode: wallet
 
 # Add your plot directories here:
-# [[plots]]
-# path = "/path/to/plots"
+plot_dirs:
+  # - '/path/to/plots'
 EOF
     else
         # Pool miner
         cat > "$miner_conf" << EOF
-[[targets]]
-name = "pool"
-url = "$POOL_URL"
-# username = "your_address"
-# password = "x"
+chains:
+  - name: 'Testnet Pool'
+    rpc_transport: https
+    rpc_host: 'pool.testnet.bitcoin-pocx.org'
+    rpc_port: 443
+    block_time_seconds: 120
+    submission_mode: pool
 
 # Add your plot directories here:
-# [[plots]]
-# path = "/path/to/plots"
+plot_dirs:
+  # - '/path/to/plots'
 EOF
     fi
 
@@ -412,11 +428,11 @@ EOF
     # Miner service (if applicable)
     if [ "$ROLE" = "solo-miner" ] || [ "$ROLE" = "pool-miner" ]; then
         # Install miner binary
-        sudo install -m 0755 "$INSTALL_DIR"/pocx-miner /usr/local/bin/
+        sudo install -m 0755 "$INSTALL_DIR"/pocx_miner /usr/local/bin/
 
         # Copy miner config
-        sudo cp "$INSTALL_DIR/miner.toml" "$data_dir/"
-        sudo chown bitcoin:bitcoin "$data_dir/miner.toml"
+        sudo cp "$INSTALL_DIR/miner.yaml" "$data_dir/"
+        sudo chown bitcoin:bitcoin "$data_dir/miner.yaml"
 
         local miner_after="network-online.target"
         local miner_wants="network-online.target"
@@ -426,7 +442,7 @@ EOF
             miner_wants=""
         fi
 
-        sudo tee /etc/systemd/system/pocx-miner.service > /dev/null << EOF
+        sudo tee /etc/systemd/system/pocx_miner.service > /dev/null << EOF
 [Unit]
 Description=PoCX Miner
 After=$miner_after
@@ -436,7 +452,7 @@ ${miner_wants:+Wants=$miner_wants}
 Type=simple
 User=bitcoin
 Group=bitcoin
-ExecStart=/usr/local/bin/pocx-miner --config $data_dir/miner.toml
+ExecStart=/usr/local/bin/pocx_miner --config $data_dir/miner.yaml
 Restart=on-failure
 RestartSec=10
 
@@ -444,7 +460,7 @@ RestartSec=10
 WantedBy=multi-user.target
 EOF
 
-        msg "Created pocx-miner.service"
+        msg "Created pocx_miner.service"
     fi
 
     sudo systemctl daemon-reload
@@ -480,7 +496,7 @@ create_wallet() {
     "$BITCOIN_BIN/bitcoin-cli" $cli_args createwallet "mining" || warn "Wallet may already exist"
 
     # Get address
-    MINING_ADDRESS=$("$BITCOIN_BIN/bitcoin-cli" $cli_args -rpcwallet=mining getnewaddress "mining_rewards")
+    MINING_ADDRESS=$("$BITCOIN_BIN/bitcoin-cli" $cli_args getnewaddress "mining_rewards")
 
     echo ""
     msg "Your mining address: $MINING_ADDRESS"
@@ -509,7 +525,7 @@ print_summary() {
     if [ "$INSTALL_SYSTEMD" = "y" ]; then
         echo "Systemd services installed. Start with:"
         echo "  sudo systemctl start bitcoind"
-        [ "$ROLE" != "node-operator" ] && echo "  sudo systemctl start pocx-miner"
+        [ "$ROLE" != "node-operator" ] && echo "  sudo systemctl start pocx_miner"
     else
         echo "Start manually:"
         echo "  $BITCOIN_BIN/bitcoind -daemon"
@@ -522,8 +538,8 @@ print_summary() {
         echo ""
         echo "Next steps:"
         echo "  1. Wait for blockchain to sync"
-        echo "  2. Create plots: $INSTALL_DIR/pocx-plotter --address $MINING_ADDRESS --output /path/to/plots --size 100G"
-        echo "  3. Update miner.toml with plot paths"
+        echo "  2. Create plots: $INSTALL_DIR/pocx_plotter -i $MINING_ADDRESS -p /path/to/plots -w 100 -x 1"
+        echo "  3. Update miner.yaml with plot paths"
         echo "  4. Start mining"
 
         if [ "$ROLE" = "pool-miner" ]; then
@@ -531,7 +547,7 @@ print_summary() {
             echo "For pool mining, also create a forging assignment:"
             local cli_args=""
             [ "$NETWORK" = "testnet" ] && cli_args="-testnet"
-            echo "  bitcoin-cli $cli_args -rpcwallet=mining createforgingassignment POOL_ADDRESS DURATION"
+            echo "  bitcoin-cli $cli_args create_assignment $MINING_ADDRESS POOL_FORGING_ADDRESS"
         fi
     fi
 
